@@ -1,0 +1,180 @@
+# InterruptHandler — Speech Interruption Logic for Voice AI Agents
+by kashish, NSUT
+
+This module implements an intelligent **Interruption Handler** for realtime voice AI agents.  
+Its purpose is to classify user speech into three meaningful categories:
+
+- **IGNORE** — filler words or low–value sounds  
+- **INTERRUPT** — clear user intent to stop or override the agent  
+- **REGISTER** — meaningful user input when the agent is silent  
+
+This handler ensures smoother and more human-like conversational behavior.
+
+---
+
+## 1. Problem Statement
+
+In natural conversations, users often produce short filler utterances while an agent is speaking:
+
+- "uh"
+- "umm"
+- "hmm"
+- "haan"
+
+These **should not interrupt** the agent’s speech.
+
+However, when the user gives real commands such as:
+
+- "stop"
+- "wait"
+- "listen"
+- "no"
+
+The agent must **immediately stop** and respond.
+
+This project implements the logic required to detect these cases reliably.
+
+---
+
+## 2. System Behavior
+
+The handler follows the rules below:
+
+| User Input | Agent Speaking? | Output |
+|------------|------------------|--------|
+| "uh", "umm", "hmm", "haan"  | **IGNORE** |
+| "stop", "wait", "listen", "no" | Yes | **INTERRUPT** |
+| Meaningful sentence | No | **REGISTER** |
+| Mixed input: "umm okay stop" | Yes | **INTERRUPT** |
+| Low-confidence audio | — | **IGNORE** |
+
+---
+
+## 3. Logic Flow Diagram
+
+
+            +----------------------------+
+            |   Speech-to-text output    |
+            +-------------+--------------+
+                          |
+                          v
+         +---------------------------------------+
+         | Is confidence < threshold?            |
+         +-----------+---------------------------+
+                     | yes
+                     v
+                  IGNORE
+                     |
+                     no
+                     v
+           +-------------------------------+
+           | Is agent currently speaking?  |
+           +--------+----------------------+
+                    |
+            yes     | no
+            |       v
+            v   REGISTER (normal input)
++------------------------+
+| Are all words fillers? |
++-----------+------------+
+            |
+     yes    | no
+      v     v
+  IGNORE    Any command words?
+            |
+      yes   | no
+            v
+       INTERRUPT
+
+
+
+---
+
+## 4. File Structure
+
+InterruptHandler/
+│
+├── interrupt_handler.py # Core logic module
+├── test_interrupt_handler.py # Unit tests
+├── fake_event_loop.py # Demo simulation script
+└── README.md # Documentation
+
+
+
+---
+
+## 5. Implementation (interrupt_handler.py)
+
+```python
+class InterruptHandler:
+    def __init__(self, ignored_words=None, command_words=None, confidence_threshold=0.6):
+        self.ignored_words = ignored_words or ["uh", "umm", "hmm", "haan"]
+        self.command_words = command_words or ["stop", "wait", "listen", "no", "hold on"]
+        self.confidence_threshold = confidence_threshold
+
+    def process(self, text, agent_speaking, confidence=1.0):
+        text = text.strip().lower()
+
+        if confidence < self.confidence_threshold:
+            return "IGNORE"
+
+        words = text.split()
+
+        if agent_speaking:
+            if all(w in self.ignored_words for w in words):
+                return "IGNORE"
+
+            if any(w in self.command_words for w in words):
+                return "INTERRUPT"
+
+            return "INTERRUPT"
+
+        return "REGISTER"
+6. Unit Testing
+Run all tests:
+
+python test_interrupt_handler.py
+Expected output (all tests pass):
+
+TEST 1: PASSED (uh → IGNORE)
+TEST 2: PASSED (umm → IGNORE)
+TEST 3: PASSED (stop → INTERRUPT)
+TEST 4: PASSED (umm okay stop → INTERRUPT)
+TEST 5: PASSED (haan → IGNORE)
+TEST 6: PASSED (hmm → REGISTER)
+TEST 7: PASSED (no wait → INTERRUPT)
+TEST 8: PASSED (random sentence → INTERRUPT)
+TEST 9: PASSED (umm → IGNORE)
+
+7. Demo Simulation
+To visualize the behavior, run:
+
+python fake_event_loop.py
+Sample output:
+
+Input: uh | agent speaking: True → IGNORE
+Input: hmm | agent speaking: False → REGISTER
+Input: wait wait | agent speaking: True → INTERRUPT
+Input: haan | agent speaking: True → IGNORE
+This is shown in the video submission.
+
+8. How to Run the Project
+
+cd InterruptHandler
+python test_interrupt_handler.py
+python fake_event_loop.py
+
+
+9. Summary
+This project provides a reliable and modular Interruption Handler for voice AI agents.
+It correctly differentiates between:
+
+filler speech
+
+strong interruption commands
+
+normal meaningful input
+
+low-confidence signals
+
+Thank you for reviewing my submission!
